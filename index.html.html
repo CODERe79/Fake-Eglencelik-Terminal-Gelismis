@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>HackerOS</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+
+body{
+background:black;
+color:red;
+font-family:monospace;
+overflow:hidden;
+}
+
+/* MATRIX */
+
+#matrix{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+z-index:0;
+}
+
+/* TERMINAL */
+
+#terminal{
+position:absolute;
+top:0;
+left:0;
+width:100%;
+height:100%;
+padding:20px;
+overflow-y:auto;
+z-index:2;
+}
+
+#output{
+white-space:pre-wrap;
+}
+
+#inputLine{
+display:flex;
+margin-top:5px;
+}
+
+#cmd{
+background:black;
+border:none;
+color:red;
+outline:none;
+font-family:monospace;
+width:100%;
+}
+
+/* LOGIN */
+
+#loginScreen{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:black;
+display:flex;
+justify-content:center;
+align-items:center;
+z-index:5;
+}
+
+#loginBox{
+border:1px solid red;
+padding:30px;
+text-align:center;
+}
+
+#loginBox input{
+background:black;
+border:1px solid red;
+color:red;
+padding:5px;
+margin-top:10px;
+}
+
+/* MAP */
+
+#mapPanel{
+position:fixed;
+top:10%;
+left:10%;
+width:80%;
+height:70%;
+background:black;
+border:1px solid red;
+display:none;
+z-index:4;
+}
+
+#mapPanel img{
+width:100%;
+height:100%;
+object-fit:cover;
+}
+
+#closeMap{
+position:absolute;
+top:5px;
+right:10px;
+cursor:pointer;
+}
+
+/* TRAFFIC */
+
+#traffic{
+position:fixed;
+bottom:0;
+left:0;
+width:100%;
+height:120px;
+background:black;
+border-top:1px solid red;
+display:none;
+overflow:hidden;
+z-index:3;
+}
+
+/* GLITCH */
+
+#glitchOverlay{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+display:none;
+background:black;
+z-index:999;
+overflow:hidden;
+}
+
+.glitch{
+position:absolute;
+border:1px solid red;
+color:red;
+padding:10px;
+background:black;
+animation:glitchMove 1s infinite;
+}
+
+@keyframes glitchMove{
+0%{transform:translate(0,0);}
+25%{transform:translate(4px,-4px);}
+50%{transform:translate(-4px,4px);}
+75%{transform:translate(3px,3px);}
+100%{transform:translate(0,0);}
+}
+
+/* AI PANEL */
+
+#aiPanel{
+position:fixed;
+bottom:10%;
+left:50%;
+transform:translateX(-50%);
+width:600px;
+height:400px;
+background:black;
+border:1px solid red;
+display:none;
+z-index:6;
+padding:10px;
+}
+
+#aiOutput{
+height:300px;
+overflow:auto;
+white-space:pre-wrap;
+margin-bottom:10px;
+}
+
+#aiInput{
+width:100%;
+background:black;
+border:1px solid red;
+color:red;
+font-family:monospace;
+}
+
+#closeAI{
+position:absolute;
+top:5px;
+right:10px;
+cursor:pointer;
+}
+
+</style>
+</head>
+
+<body>
+
+<canvas id="matrix"></canvas>
+
+<!-- LOGIN -->
+
+<div id="loginScreen">
+<div id="loginBox">
+<h2>HackerOS Login</h2>
+<input type="password" id="password" placeholder="Password">
+<br><br>
+<button onclick="checkLogin()">ENTER</button>
+<div id="loginMsg"></div>
+</div>
+</div>
+
+<!-- TERMINAL -->
+
+<div id="terminal">
+
+<div id="output"></div>
+
+<div id="inputLine">
+<span>> </span>
+<input id="cmd" autofocus>
+</div>
+
+</div>
+
+<!-- MAP -->
+
+<div id="mapPanel">
+<span id="closeMap" onclick="toggleMap()">[X]</span>
+<img id="mapImage">
+</div>
+
+<!-- TRAFFIC -->
+
+<div id="traffic"></div>
+
+<!-- GLITCH -->
+
+<div id="glitchOverlay"></div>
+
+<!-- AI PANEL -->
+
+<div id="aiPanel">
+
+<span id="closeAI" onclick="closeAI()">[X]</span>
+
+<h3>SFA3 AI TERMINAL</h3>
+
+<div id="aiOutput"></div>
+
+<input id="aiInput" placeholder="Ask something...">
+
+</div>
+
+<script>
+
+/* MATRIX */
+
+const canvas=document.getElementById("matrix");
+const ctx=canvas.getContext("2d");
+
+canvas.height=window.innerHeight;
+canvas.width=window.innerWidth;
+
+const letters="01";
+const fontSize=14;
+const columns=canvas.width/fontSize;
+
+const drops=[];
+
+for(let x=0;x<columns;x++)drops[x]=1;
+
+function drawMatrix(){
+
+ctx.fillStyle="rgba(0,0,0,0.05)";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+ctx.fillStyle="#0F0";
+ctx.font=fontSize+"px monospace";
+
+for(let i=0;i<drops.length;i++){
+
+const text=letters[Math.floor(Math.random()*letters.length)];
+
+ctx.fillText(text,i*fontSize,drops[i]*fontSize);
+
+if(drops[i]*fontSize>canvas.height&&Math.random()>0.975)
+drops[i]=0;
+
+drops[i]++;
+
+}
+
+}
+
+setInterval(drawMatrix,33);
+
+/* LOGIN */
+
+let tries=0;
+
+function checkLogin(){
+
+let pass=document.getElementById("password").value;
+
+if(pass==="HackerOs16"){
+
+document.getElementById("loginScreen").style.display="none";
+boot();
+
+}else{
+
+tries++;
+
+document.getElementById("loginMsg").innerText="ACCESS DENIED";
+
+if(tries>=3){
+document.getElementById("loginMsg").innerText="SYSTEM LOCKED - RESTART REQUIRED";
+document.getElementById("password").disabled=true;
+}
+
+}
+
+}
+
+/* BOOT */
+
+function boot(){
+
+print("Booting HackerOS...");
+print("Loading kernel...");
+print("Initializing network...");
+print("System ready.");
+
+}
+
+/* TERMINAL */
+
+const input=document.getElementById("cmd");
+const output=document.getElementById("output");
+
+input.addEventListener("keydown",function(e){
+
+if(e.key==="Enter"){
+
+let cmd=input.value.trim();
+
+runCommand(cmd);
+
+input.value="";
+
+}
+
+});
+
+function print(text){
+output.innerHTML+=text+"\n";
+}
+
+/* RANDOM IP */
+
+function randomIP(){
+
+return Math.floor(Math.random()*255)+"."+
+Math.floor(Math.random()*255)+"."+
+Math.floor(Math.random()*255)+"."+
+Math.floor(Math.random()*255);
+
+}
+
+/* WIFI */
+
+const ssids=[
+"Airport_FreeWiFi",
+"Hotel_Network",
+"CoffeeShopNet",
+"PublicHotspot",
+"MetroWiFi"
+];
+
+function runCommand(cmd){
+
+switch(cmd){
+
+case "help":
+
+print("help clear ls mkdir rm cd nano scan wifi traffic map hack analyze predict");
+
+break;
+
+case "clear":
+output.innerHTML="";
+break;
+
+case "ls":
+print("documents logs system network data");
+break;
+
+case "mkdir":
+print("Directory created.");
+break;
+
+case "rm":
+print("File removed.");
+break;
+
+case "cd":
+print("Directory changed.");
+break;
+
+case "nano":
+print("Opening text editor...");
+break;
+
+case "scan":
+print("Scanning network...");
+print("IP FOUND: "+randomIP());
+break;
+
+case "wifi":
+
+let s=ssids[Math.floor(Math.random()*ssids.length)];
+let pass=Math.random().toString(36).slice(-8);
+
+print("SSID: "+s);
+print("PASSWORD: "+pass);
+
+break;
+
+case "traffic":
+toggleTraffic();
+break;
+
+case "map":
+toggleMap();
+break;
+
+case "hack":
+print("Bypassing firewall...");
+print("Injecting payload...");
+print("Access granted.");
+break;
+
+case "analyze":
+print("Analyzing data...");
+break;
+
+case "predict":
+print("Predicting system behavior...");
+break;
+
+/* SECRET */
+
+case "three":
+glitch();
+break;
+
+case "apple":
+openAI();
+break;
+
+default:
+print("Unknown command");
+
+}
+
+}
+
+/* TRAFFIC */
+
+function toggleTraffic(){
+
+let t=document.getElementById("traffic");
+
+if(t.style.display==="none"){
+t.style.display="block";
+trafficAnim();
+}else{
+t.style.display="none";
+}
+
+}
+
+function trafficAnim(){
+
+const t=document.getElementById("traffic");
+
+setInterval(()=>{
+let line=document.createElement("div");
+line.innerText="packet "+Math.random().toString(16);
+t.appendChild(line);
+
+if(t.children.length>20)
+t.removeChild(t.children[0]);
+
+},200);
+
+}
+
+/* MAP */
+
+const places=[
+"https://upload.wikimedia.org/wikipedia/commons/e/e6/Paris_Night.jpg",
+"https://upload.wikimedia.org/wikipedia/commons/0/0c/London_Montage_L.jpg",
+"https://upload.wikimedia.org/wikipedia/commons/9/97/New_York_City_at_night_HDR.jpg",
+"https://upload.wikimedia.org/wikipedia/commons/d/d6/Tokyo_Tower_and_surrounding_buildings.jpg"
+];
+
+function toggleMap(){
+
+const panel=document.getElementById("mapPanel");
+
+if(panel.style.display==="none"){
+
+panel.style.display="block";
+
+document.getElementById("mapImage").src=
+places[Math.floor(Math.random()*places.length)];
+
+}else{
+
+panel.style.display="none";
+
+}
+
+}
+
+/* GLITCH */
+
+function glitch(){
+
+const overlay=document.getElementById("glitchOverlay");
+
+overlay.style.display="block";
+overlay.innerHTML="";
+
+for(let i=0;i<80;i++){
+
+let div=document.createElement("div");
+div.className="glitch";
+
+const msgs=["SYSTEM ERROR","DATA BREACH","ACCESS WARNING"];
+
+div.innerText=msgs[Math.floor(Math.random()*msgs.length)];
+
+div.style.left=Math.random()*95+"%";
+div.style.top=Math.random()*95+"%";
+
+overlay.appendChild(div);
+
+}
+
+}
+
+let f=false;
+
+document.addEventListener("keydown",(e)=>{
+
+if(e.key.toLowerCase()=="f")f=true;
+
+if(f && e.key.toLowerCase()=="g"){
+
+document.getElementById("glitchOverlay").style.display="none";
+f=false;
+
+}
+
+});
+
+/* AI PANEL */
+
+function openAI(){
+document.getElementById("aiPanel").style.display="block";
+}
+
+function closeAI(){
+document.getElementById("aiPanel").style.display="none";
+}
+
+const aiInput=document.getElementById("aiInput");
+const aiOutput=document.getElementById("aiOutput");
+
+aiInput.addEventListener("keydown",function(e){
+
+if(e.key==="Enter"){
+
+let msg=aiInput.value;
+
+aiOutput.innerHTML+="> "+msg+"\n";
+
+let reply=aiReply(msg);
+
+aiOutput.innerHTML+=reply+"\n\n";
+
+aiInput.value="";
+
+}
+
+});
+
+function aiReply(text){
+
+text=text.toLowerCase();
+
+if(text.includes("hello")) return "Hello. I am SFA3.";
+
+if(text.includes("who are you")) return "I am SFA3 AI terminal assistant.";
+
+if(text.includes("hack")) return "Access simulation only.";
+
+if(text.includes("ip")) return "Scanning nodes...";
+
+return "Processing request...";
+
+}
+
+</script>
+
+</body>
+</html>
